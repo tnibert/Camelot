@@ -13,6 +13,8 @@
     {% csrf_token %}
 
     <input id="sendupload" type="submit" value="Submit" />
+    <progress id="uploadprogress" max="100" aria-label="Photo upload progress" hidden></progress>
+    <span id="uploadstatus"></span>
 </form>
 {# <button id="add-another">add another</button> #}
 {% endblock %}
