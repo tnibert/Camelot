@@ -14,6 +14,7 @@ urlpatterns = [
     path('home', usermgmt.user_home, name='user_home'),         # lets move this one to another file
     path('createalbum', album.create_album, name="create_album"),
     re_path(r'^profile/(?P<userid>\d+)/albums$', album.display_albums, name="show_albums"),
+    path('album/<int:albumid>/contribute/', usermgmt.index, name='album_invitation'),
     re_path(r'^album/(?P<id>\d+)/$', album.display_album, name="show_album"),
     re_path(r'^album/(?P<id>\d+)/(?P<contribid>\d+)$', album.display_album, name="show_album"),
     re_path(r'^album/(?P<id>\d+)/upload_photos/$', album.add_photo, name="upload_photos"),

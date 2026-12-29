@@ -1,3 +1,6 @@
+from urllib.parse import urlsplit
+
+from django.core import mail
 from django.test import TestCase
 from django.test.client import RequestFactory
 from django.contrib.auth.models import User, AnonymousUser
@@ -364,6 +367,52 @@ class AlbumPhotoViewPermissionsTest(PermissionTestCase):
         # test individual photo view page
         self.perm_escalate_helper(self.albumcontrol, self.indivphotorequest, self.testalbum, self.photo.id,
                                   self.u, album.display_photo, ALBUM_PRIVATE)
+
+
+class ContributorInvitationTests(PermissionTestCase):
+    def setUp(self):
+        super().setUp()
+        self.testalbum.accesstype = ALBUM_PRIVATE
+        self.testalbum.save()
+        self.album_url = reverse('show_album', args=[self.testalbum.id])
+
+        complete_add_friends(self.u.id, self.u2.id)
+        self.client.force_login(self.u)
+        self.client.post(reverse('add_album_contrib', args=[self.testalbum.id]),
+                         {'idname': self.u2.profile.id})
+        self.client.logout()
+        self.assertEqual(len(mail.outbox), 1)
+        words = mail.outbox[0].body.split()
+        self.link = urlsplit(next(word for word in words if word.startswith('https://')))
+
+    def test_login_from_invitation(self):
+        response = self.client.get(self.link.path)
+        self.assertTemplateUsed(response, 'camelot/index.html')
+        self.assertContains(response, f'action="{self.link.path}"')
+        self.assertNotContains(response, self.testalbum.name)
+        self.assertEqual(self.link.netloc, SITEDOMAIN)
+
+        # A failed attempt should keep the invitation as the login destination.
+        response = self.client.post(self.link.path, dict(self.credentials2, password='wrong'))
+        self.assertRedirects(response, self.link.path)
+        response = self.client.post(self.link.path, self.credentials2)
+        self.assertRedirects(response, self.album_url)
+
+    def test_already_signed_in(self):
+        self.client.force_login(self.u2)
+        self.assertRedirects(self.client.get(self.link.path), self.album_url)
+
+    def test_invitation_does_not_grant_access(self):
+        self.assertEqual(self.client.get(self.album_url).status_code, 404)
+        self.testalbum.contributors.remove(self.u2.profile)
+        self.client.force_login(self.u2)
+        self.assertEqual(self.client.get(self.link.path, follow=True).status_code, 404)
+
+    def test_deleted_album(self):
+        self.testalbum.delete()
+        self.assertTemplateUsed(self.client.get(self.link.path), 'camelot/index.html')
+        self.client.force_login(self.u2)
+        self.assertEqual(self.client.get(self.link.path, follow=True).status_code, 404)
 
 
 class test_manage_page_permissions(PermissionTestCase):

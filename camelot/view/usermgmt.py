@@ -25,7 +25,7 @@ User login and home page
 """
 
 
-def index(request):
+def index(request, albumid=None):
     if request.method == "POST":
         # todo: use is_valid() here?
         username = request.POST['username']
@@ -36,26 +36,26 @@ def index(request):
         except User.DoesNotExist:
             # create message
             messages.add_message(request, messages.INFO, 'Invalid Login')
-            return redirect("index")
+            return redirect(request.path)
         user = authenticate(username=temp_user.username, password=password)
         if user is not None:
             if user.is_active:
                 login(request, user)    # check for login failure?
-                return redirect("user_home")
             else:
                 # add unit test coverage
                 messages.add_message(request, messages.INFO, 'Please confirm your account')
-                return redirect("index")
+                return redirect(request.path)
         else:
             # need to do something like flask's flash function for these...
             # only one error message should show for all bad logins (don't reveal user's existance)
             # fix unit test for redirect and check for message
             messages.add_message(request, messages.INFO, 'Invalid Login')
-            return redirect("index")
+            return redirect(request.path)
 
-    # if user is already logged in
+    # Leave access checks to the album view, including for signed-in invitees.
     if request.user.is_authenticated:
-        # redirect to user page
+        if albumid is not None:
+            return redirect("show_album", albumid)
         return redirect("user_home")
     else:
         return render(request,

@@ -12,7 +12,7 @@ from ..fileaccess.storagebackend import storage_backend
 from ..forms import AlbumCreateForm, EditAlbumAccesstypeForm, MyGroupSelectForm, AddContributorForm, DeleteConfirmForm
 from ..constants import *
 from ..controllers.utilities import *
-from ..models import Profile, FriendGroup
+from ..models import Album, Profile, FriendGroup
 from ..logs import log_exception
 
 #def album_perm_check(func):
@@ -113,7 +113,12 @@ def display_album(request, id, contribid=None, api=False):
     """
 
     albumcontrol = albumcontroller(request.user.id)
-    album = albumcontrol.return_album(id)
+    try:
+        album = albumcontrol.return_album(id)
+    except Album.DoesNotExist:
+        # A stale invitation should look the same as an inaccessible album.
+        raise Http404
+
     # query db for photos in album
     photos = list(albumcontrol.get_photos_for_album(album))
 
@@ -459,6 +464,7 @@ def add_contrib(request, albumid):
                                 'adder': albumcontrol.uprofile.dname,
                                 'thealbum': album.name,
                                 'albumid': album.id,
+                                'domain': SITEDOMAIN,
                             })
                             # send email
                             c.user.email_user(subject, message)
