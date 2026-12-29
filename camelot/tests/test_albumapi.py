@@ -86,6 +86,32 @@ class AlbumAPItests(TestCase):
         self.assertEqual(response.status_code, 204)
         assert newphoto.description == seconddesc
 
+    def test_photo_description_update_missing_photo(self):
+        response = self.client.post(
+            reverse("updatephotodescapi", kwargs={"photoid": 0}),
+            {"description": "updated"},
+            content_type="application/json",
+        )
+
+        self.assertEqual(response.status_code, 404)
+
+    def test_photo_description_update_by_viewer(self):
+        complete_add_friends(self.u.id, self.u2.id)
+        album = self.albumcontrol2.create_album("Shared album", "")
+        self.assertTrue(self.albumcontrol.has_permission_to_view(album))
+        with open("camelot/tests/resources/testimage.jpg", "rb") as image:
+            photo = self.albumcontrol2.add_photo_to_album(album.id, "original", image)
+
+        response = self.client.post(
+            reverse("updatephotodescapi", kwargs={"photoid": photo.id}),
+            {"description": "updated"},
+            content_type="application/json",
+        )
+
+        self.assertEqual(response.status_code, 404)
+        photo.refresh_from_db()
+        self.assertEqual(photo.description, "original")
+
     def test_photo_description_sql_injection(self):
         """
         Test SQL injection via photo description update in API
