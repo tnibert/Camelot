@@ -225,6 +225,15 @@ class FriendViewTests(TestCase):
         # login
         response = self.client.post('', self.credentials2, follow=True)
 
+    def test_friend_list_shows_friend_profile_picture(self):
+        complete_add_friends(self.u.id, self.u2.id)
+        self.client.force_login(self.u2)
+        response = self.client.get(reverse('show_friends', args=[self.u2.id]))
+
+        picture = reverse('profile_pic', args=[self.u.id])
+        self.assertContains(response, f'src="{picture}"', count=1)
+        self.assertContains(response, self.u.username)
+
     def test_deny_friend(self):
         self.friendcontrol.add(self.u2.profile)
 
