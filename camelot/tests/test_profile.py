@@ -188,6 +188,27 @@ class ProfileViewTestsLoggedIn(TestCase):
         assert self.u.profile.description == description
         assert self.u.profile.dname == dname
 
+    def test_clear_profile_fields(self):
+        url = reverse('update_profile')
+        profile = self.u.profile
+        for name, description in [('', 'Bio'), ('Nickname', ''), ('', '')]:
+            with self.subTest(name=name, description=description):
+                profile.dname = 'Nickname'
+                profile.description = 'Bio'
+                profile.save()
+
+                data = {'displayname': name, 'description': description}
+                response = self.client.post(url, data, follow=True)
+                self.assertRedirects(response, reverse('show_profile', args=[self.u.id]))
+                self.assertEqual(response.context['name'], name or self.u.username)
+                profile.refresh_from_db()
+                self.assertEqual(profile.dname, name)
+                self.assertEqual(profile.description, description)
+
+                form = self.client.get(url).context['form']
+                self.assertEqual(form['displayname'].value(), name)
+                self.assertEqual(form['description'].value(), description)
+
 
 class ProfileViewTestsNotLoggedIn(TestCase):
     def setUp(self):
