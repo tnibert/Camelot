@@ -6,6 +6,7 @@ from django.http.response import Http404
 from ...controllers.albumcontroller import albumcontroller, collate_owner_and_contrib
 from ...controllers.utilities import *
 from ...datavalidation.validationfunctions import *
+from ...models import Photo
 
 
 @login_required
@@ -51,13 +52,16 @@ def update_photo_description(request, photoid):
     Update the description of a photo
     :param request: json post request {'description': 'new description'}
     :param photoid: the id of the photo to update descriotion of
-    :return: HTTP 204 code on success, 404 if not POST
+    :return: HTTP 204 on success, 404 for a missing photo, denied edit or non-POST request
     """
 
     if request.method == 'POST':
         # get relevant controller and model data
         albumcontrol = albumcontroller(request.user.id)
-        photo = albumcontrol.return_photo(photoid)
+        try:
+            photo = albumcontrol.return_photo(photoid)
+        except Photo.DoesNotExist as exc:
+            raise Http404 from exc
 
         albumcontrol.check_permission_to_update_photo_description(photo)
 
