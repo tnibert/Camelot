@@ -91,7 +91,7 @@ def update_profile(request):
             return redirect("show_profile", request.user.id)
     else:
         form = EditProfileForm(initial={
-            'displayname': str(profilecontrol.uprofile),
+            'displayname': profilecontrol.uprofile.dname,
             'description': profilecontrol.uprofile.description
         })
     return render(request, 'camelot/editprofile.html', {'form': form})
