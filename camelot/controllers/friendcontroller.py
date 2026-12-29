@@ -127,13 +127,14 @@ class friendcontroller(genericcontroller):
 
     def findfriends(self, searchstr):
         """
-        Search for friends by display name and username, filtering out existing friends
+        Search for friends by display name and username, excluding the current user
         :param searchstr: string to search for
         :return: queryset of profiles
         """
         def _defaultsearch(str):
-            return Profile.objects.filter(dname__icontains=str)\
-                .union(Profile.objects.filter(user__username__icontains=str))
+            return Profile.objects.filter(
+                Q(dname__icontains=str) | Q(user__username__icontains=str)
+            ).exclude(pk=self.uprofile.pk)
 
         def _pgsearch(str):
             # postgres specific search

@@ -185,18 +185,20 @@ class FriendshipTests(FriendGroupControllerTests):
     def test_find_friends(self):
         self.u.profile.dname = "test hi"
         self.u.profile.save()
-        search1 = "test"
-        search2 = "3"
-        search3 = "NOT IN USERS"
-        search4 = "hi"
-        qset = self.friendcontrol.findfriends(search1)
-        assert len(qset) == 4
-        qset = self.friendcontrol.findfriends(search2)
-        assert len(qset) == 1
-        qset = self.friendcontrol.findfriends(search3)
-        assert len(qset) == 0
-        qset = self.friendcontrol.findfriends(search4)
-        assert len(qset) == 1
+        self.assertCountEqual(
+            self.friendcontrol.findfriends("test"),
+            [self.friend.profile, self.friend2.profile, self.friend3.profile],
+        )
+        self.assertEqual(list(self.friendcontrol.findfriends("3")), [self.friend2.profile])
+        self.assertFalse(self.friendcontrol.findfriends("NOT IN USERS").exists())
+        self.assertFalse(self.friendcontrol.findfriends("hi").exists())
+
+    def test_find_friends_with_same_display_name(self):
+        for profile in (self.u.profile, self.friend.profile):
+            profile.dname = "Shared"
+            profile.save()
+
+        self.assertEqual(list(self.friendcontrol.findfriends("shared")), [self.friend.profile])
 
 
 class FriendViewTests(TestCase):
