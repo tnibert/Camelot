@@ -21,7 +21,11 @@
         </p>
         {% endfor %}
     <input type="submit" value="Yes, I want to delete it forever" />
-    {# todo: we should add a button for No #}
+    {% if album %}
+        <a href="{% url 'show_album' album.id %}">Cancel</a>
+    {% elif photo %}
+        <a href="{% url 'present_photo' photo.id %}">Cancel</a>
+    {% endif %}
     </form>
 </div>
 {% endblock %}

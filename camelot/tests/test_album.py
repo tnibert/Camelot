@@ -546,6 +546,25 @@ class AlbumViewTests(TestCase):
 
         self.assertEqual(response.status_code, 200)
 
+    def test_cancel_album_deletion(self):
+        album = albumcontroller(self.u.id).create_album("Test album", "")
+        response = self.client.get(reverse("delete_album", args=[album.id]))
+
+        album_url = reverse("show_album", args=[album.id])
+        self.assertContains(response, f'<a href="{album_url}">Cancel</a>', html=True)
+        self.assertEqual(self.client.get(album_url).context["album"], album)
+
+    def test_cancel_photo_deletion(self):
+        controller = albumcontroller(self.u.id)
+        album = controller.create_album("Test album", "")
+        with open("camelot/tests/resources/testimage.jpg", "rb") as image:
+            photo = controller.add_photo_to_album(album.id, "Test photo", image)
+        response = self.client.get(reverse("delete_photo", args=[photo.id]))
+
+        photo_url = reverse("present_photo", args=[photo.id])
+        self.assertContains(response, f'<a href="{photo_url}">Cancel</a>', html=True)
+        self.assertEqual(self.client.get(photo_url).context["photo"], photo)
+
     def test_add_photos(self):
         # test add one photo
         # test add two
