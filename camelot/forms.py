@@ -83,8 +83,8 @@ class AlbumCreateForm(forms.Form):
 
 class EditProfileForm(forms.Form):
     # need to have existing fields filled in by default on form display
-    displayname = forms.CharField(label='Display Name', max_length=MAXDISPLAYNAME)
-    description = forms.CharField(label='Description', max_length=300,
+    displayname = forms.CharField(label='Display Name', max_length=MAXDISPLAYNAME, required=False)
+    description = forms.CharField(label='Description', max_length=300, required=False,
                                   # the following might be best done in css
                                   widget=forms.Textarea(attrs={'cols': 50, 'rows': 6}))
 
