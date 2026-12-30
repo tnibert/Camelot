@@ -1,10 +1,12 @@
 $(document).ready(function(){
 
     // submit photos via API calls
-    $("form").on('submit', function (e) {
+    $("#uploadphotosform").on('submit', function (e) {
 
         //stop form submission
         e.preventDefault();
+        var submit = document.getElementById("sendupload");
+        if (submit.disabled) return;
 
         // gather data
         var photos = new FormData(this);
@@ -12,17 +14,30 @@ $(document).ready(function(){
         var albumid = document.getElementById("albumid").value;
         var csrftoken = getCookie('csrftoken');
 
-        // replace submit button with "uploading..."
-        var myAnchor = document.getElementById("sendupload");
-        var mySpan = document.createElement("span");
-        mySpan.innerHTML = "Uploading...";
-        myAnchor.parentNode.replaceChild(mySpan, myAnchor);
+        submit.disabled = true;
+        document.getElementById("id_file").disabled = true;
+        var progress = document.getElementById("uploadprogress");
+        var status = document.getElementById("uploadstatus");
+        progress.hidden = false;
+        status.textContent = "Uploading...";
 
-        // upload photos
-        var set_of_promises = Array();
-        photofiles.forEach(function (file) {
-            console.log("uploading " + String(file));
-    	    set_of_promises.push(uploadPhoto(file, csrftoken, albumid));
+        // Weight each request by file size, excluding multipart form overhead.
+        var total = photofiles.reduce(function (sum, file) {
+            return sum + file.size;
+        }, 0);
+        var uploaded = 0;
+        var set_of_promises = photofiles.map(function (file) {
+            var previous = 0;
+            return uploadPhoto(file, csrftoken, albumid, function (fraction) {
+                if (!total) return;
+                var sent = Math.floor(file.size * fraction);
+                uploaded += sent - previous;
+                previous = sent;
+                progress.value = Math.floor(100 * uploaded / total);
+                status.textContent = uploaded === total
+                    ? "Processing photos..."
+                    : "Uploading " + progress.value + "%";
+            });
         });
 
         // wait for all uploads to complete
@@ -54,10 +69,17 @@ function DuplicateIn() {
     alert('One or Two fields are empty. Please fill up all fields');
 }
 
-function uploadPhoto(file, token, album_id) {
+function uploadPhoto(file, token, album_id, onProgress) {
     return new Promise(function(resolve, reject) {
         var formData = new FormData();
         var xhr = new XMLHttpRequest();
+
+        xhr.upload.onprogress = function (event) {
+            if (event.lengthComputable && event.total > 0) {
+                onProgress(event.loaded / event.total);
+            }
+        };
+        xhr.upload.onload = function () { onProgress(1); };
 
         xhr.onreadystatechange = function() {
                 if (xhr.readyState === 4) {
